@@ -1,0 +1,60 @@
+import 'dart:io';
+
+void main(List<String> args) {
+  if (args.length != 1) {
+    print('Usage: generate_ast <OUTPUT DIR>');
+    exit(64);
+  }
+
+  String outputDir = args[0];
+
+  _defineAst(outputDir, 'Expr', [
+    'Binary : Expr left, Token operator, Expr right',
+    'Grouping: Expr expression',
+    'Literal : Object value',
+    'Unary : Token operator, Expr right',
+  ]);
+}
+
+void _defineAst(
+    String outputDir, String baseClassName, List<String> types) async {
+  String path = '$outputDir/${baseClassName.toLowerCase()}.dart';
+
+  final outputFile = File(path).openWrite();
+
+  outputFile.writeln("import 'token.dart';");
+  outputFile.writeln();
+
+  outputFile.writeln('abstract class $baseClassName {}');
+  outputFile.writeln();
+
+  for (final type in types) {
+    final typeSplit = type.split(':');
+    final className = typeSplit[0].trim();
+    final fields = typeSplit[1].trim();
+
+    _defineType(outputFile, baseClassName, className, fields);
+    outputFile.writeln();
+  }
+}
+
+void _defineType(IOSink outputFile, String baseClassName, String className,
+    String fieldList) {
+  final modifiedClassName = '$className$baseClassName';
+
+  outputFile.writeln('class $modifiedClassName extends $baseClassName {');
+
+  final fields = fieldList.split(', ');
+
+  for (final field in fields) {
+    outputFile.writeln('  final ${field.trim()};');
+  }
+  outputFile.writeln();
+  outputFile.writeln('  $modifiedClassName(');
+  for (final field in fields) {
+    final name = field.split(' ')[1];
+    outputFile.writeln('    this.$name,');
+  }
+  outputFile.writeln('  );');
+  outputFile.writeln('}');
+}
