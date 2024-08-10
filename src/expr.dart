@@ -36,7 +36,7 @@ class GroupingExpr extends Expr {
 }
 
 class LiteralExpr extends Expr {
-  final Object value;
+  final Object? value;
 
   LiteralExpr(
     this.value,
@@ -62,3 +62,4 @@ class UnaryExpr extends Expr {
     return visitor.visitUnaryExpr(this);
   }
 }
+
