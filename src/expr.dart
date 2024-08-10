@@ -1,6 +1,9 @@
 import 'token.dart';
+import 'visitor.dart';
 
-abstract class Expr {}
+abstract class Expr {
+  R accept<R>(Visitor<R> visitor);
+}
 
 class BinaryExpr extends Expr {
   final Expr left;
@@ -12,6 +15,11 @@ class BinaryExpr extends Expr {
     this.operator,
     this.right,
   );
+
+  @override
+  R accept<R>(Visitor<R> visitor) {
+    return visitor.visitBinaryExpr(this);
+  }
 }
 
 class GroupingExpr extends Expr {
@@ -20,6 +28,11 @@ class GroupingExpr extends Expr {
   GroupingExpr(
     this.expression,
   );
+
+  @override
+  R accept<R>(Visitor<R> visitor) {
+    return visitor.visitGroupingExpr(this);
+  }
 }
 
 class LiteralExpr extends Expr {
@@ -28,6 +41,11 @@ class LiteralExpr extends Expr {
   LiteralExpr(
     this.value,
   );
+
+  @override
+  R accept<R>(Visitor<R> visitor) {
+    return visitor.visitLiteralExpr(this);
+  }
 }
 
 class UnaryExpr extends Expr {
@@ -38,4 +56,9 @@ class UnaryExpr extends Expr {
     this.operator,
     this.right,
   );
+
+  @override
+  R accept<R>(Visitor<R> visitor) {
+    return visitor.visitUnaryExpr(this);
+  }
 }

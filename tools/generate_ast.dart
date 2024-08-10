@@ -18,14 +18,49 @@ void main(List<String> args) {
 
 void _defineAst(
     String outputDir, String baseClassName, List<String> types) async {
-  String path = '$outputDir/${baseClassName.toLowerCase()}.dart';
+  String astPath = '$outputDir/${baseClassName.toLowerCase()}.dart';
+  String visitorPath = '$outputDir/visitor.dart';
 
-  final outputFile = File(path).openWrite();
+  final astFile = File(astPath).openWrite();
+  final visitorFile = File(visitorPath).openWrite();
 
+  _defineVisitor(visitorFile, baseClassName, types);
+  _defineASTClass(astFile, baseClassName, types);
+
+  await astFile.close();
+  await visitorFile.close();
+}
+
+void _defineVisitor(
+  IOSink outputFile,
+  String baseClassName,
+  List<String> types,
+) {
+  outputFile.writeln("import '${baseClassName.toLowerCase()}.dart';");
+  outputFile.writeln();
+  outputFile.writeln('abstract class Visitor<R> {');
+
+  for (final type in types) {
+    final className = type.split(':')[0].trim();
+    outputFile.writeln(
+      '  R visit$className$baseClassName($className$baseClassName ${baseClassName.toLowerCase()});',
+    );
+  }
+
+  outputFile.writeln('}');
+}
+
+void _defineASTClass(
+  IOSink outputFile,
+  String baseClassName,
+  List<String> types,
+) {
   outputFile.writeln("import 'token.dart';");
+  outputFile.writeln("import 'visitor.dart';");
   outputFile.writeln();
 
-  outputFile.writeln('abstract class $baseClassName {}');
+  _defineAbstractClass(outputFile, baseClassName);
+
   outputFile.writeln();
 
   for (final type in types) {
@@ -36,6 +71,12 @@ void _defineAst(
     _defineType(outputFile, baseClassName, className, fields);
     outputFile.writeln();
   }
+}
+
+void _defineAbstractClass(IOSink outputFile, String baseClassName) {
+  outputFile.writeln('abstract class $baseClassName {');
+  outputFile.writeln('  R accept<R>(Visitor<R> visitor);');
+  outputFile.writeln('}');
 }
 
 void _defineType(IOSink outputFile, String baseClassName, String className,
@@ -56,5 +97,12 @@ void _defineType(IOSink outputFile, String baseClassName, String className,
     outputFile.writeln('    this.$name,');
   }
   outputFile.writeln('  );');
+  outputFile.writeln();
+
+  outputFile.writeln('  @override');
+  outputFile.writeln('  R accept<R>(Visitor<R> visitor) {');
+  outputFile.writeln('    return visitor.visit$className$baseClassName(this);');
+  outputFile.writeln('  }');
+
   outputFile.writeln('}');
 }
