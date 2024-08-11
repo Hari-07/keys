@@ -31,7 +31,7 @@ class Scanner {
   /// Iterates through each character of the file and converts them
   /// into corresponding tokens
   void _scanToken() {
-    final char = source[1];
+    final char = _advance();
 
     switch (char) {
       // Single character tokens
@@ -85,12 +85,14 @@ class Scanner {
       // Literals
       case '"':
         _handleStringLiteral();
-      case _isDigit:
-        _handleNumberLiteral();
-      case _isAlpha:
-        _handleIdentifier();
       default:
-        Keys.error(_line, 'Unexpected character');
+        if (_isDigit(char)) {
+          _handleNumberLiteral();
+        } else if (_isAlpha(char)) {
+          _handleIdentifier();
+        } else {
+          Keys.simplerError(_line, 'Unexpected character');
+        }
     }
   }
 
@@ -166,7 +168,7 @@ class Scanner {
     }
 
     if (_isAtEnd) {
-      Keys.error(_line, 'Unterminated string.');
+      // Keys.error(0, 'Unterminated string.');
       return;
     }
 
