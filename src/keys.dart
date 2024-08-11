@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'ast_printer.dart';
+import 'interpreter.dart';
 import 'parser.dart';
+import 'runtime_error.dart';
 import 'scanner.dart';
 import 'token.dart';
 import 'token_types.dart';
@@ -13,6 +14,9 @@ void main(List<String> args) {
 
 class Keys {
   static bool hadError = false;
+  static bool hadRuntimeError = false;
+
+  static final Interpreter interpreter = Interpreter();
 
   static void main(List<String> args) {
     if (args.length > 1) {
@@ -27,6 +31,7 @@ class Keys {
     }
 
     if (hadError) exit(65);
+    if (hadRuntimeError) exit(70);
   }
 
   static void runFile(String path) async {
@@ -51,7 +56,7 @@ class Keys {
     final expression = parser.parse();
     if (hadError || expression == null) return;
 
-    print(AstPrinter().print(expression));
+    interpreter.interpret(expression);
   }
 
   static void simplerError(int line, String message) {
@@ -68,5 +73,10 @@ class Keys {
   static void _report(int line, String location, String message) {
     stderr.writeln('[line $line] Error$location: $message');
     hadError = true;
+  }
+
+  static void runtimeError(RuntimeError error) {
+    print('${error.message} [line ${error.token.line}]');
+    hadRuntimeError = true;
   }
 }

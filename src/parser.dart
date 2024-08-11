@@ -22,7 +22,7 @@ class Parser {
   Expr? parse() {
     try {
       return _expression();
-    } on ParseError catch (error) {
+    } on ParseError catch (_) {
       return null;
     }
   }

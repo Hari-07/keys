@@ -1,0 +1,132 @@
+import 'expr.dart';
+import 'keys.dart';
+import 'runtime_error.dart';
+import 'token.dart';
+import 'token_types.dart';
+import 'visitor.dart';
+
+class Interpreter implements Visitor<Object?> {
+  void interpret(Expr expression) {
+    try {
+      final value = _evaluate(expression);
+      print(_stringify(value));
+    } on RuntimeError catch (error) {
+      Keys.runtimeError(error);
+    }
+  }
+
+  String _stringify(Object? object) {
+    if (object == null) return 'nil';
+
+    if (object is num) {
+      String text = object.toString();
+      if (text.endsWith('.0')) {
+        text = text.substring(0, text.length - 2);
+      }
+      return text;
+    }
+
+    return object.toString();
+  }
+
+  @override
+  Object? visitBinaryExpr(BinaryExpr expr) {
+    final left = _evaluate(expr.left);
+    final right = _evaluate(expr.right);
+
+    switch (expr.operator.type) {
+      case TokenType.MINUS:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) - (right as num);
+      case TokenType.SLASH:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) / (right as num);
+      case TokenType.STAR:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) * (right as num);
+      case TokenType.PLUS:
+        if (left is num && right is num) {
+          return left + right;
+        }
+        if (left is String && right is String) {
+          return '$left$right';
+        }
+        throw RuntimeError(
+            expr.operator, 'Operands must be two numbers or two strings');
+      case TokenType.GREATER:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) > (right as num);
+      case TokenType.GREATER_EQUAL:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) >= (right as num);
+      case TokenType.LESS:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) < (right as num);
+      case TokenType.LESS_EQUAL:
+        _checkNumberOperands(expr.operator, left, right);
+        return (left as num) <= (right as num);
+      case TokenType.BANG_EQUAL:
+        return !_isEqual(left, right);
+      case TokenType.EQUAL_EQUAL:
+        return _isEqual(left, right);
+      default:
+        return null;
+    }
+  }
+
+  @override
+  Object? visitGroupingExpr(GroupingExpr expr) {
+    return _evaluate(expr.expression);
+  }
+
+  @override
+  Object? visitLiteralExpr(LiteralExpr expr) {
+    return expr.value;
+  }
+
+  @override
+  Object? visitUnaryExpr(UnaryExpr expr) {
+    final right = _evaluate(expr.right);
+
+    if (right == null) return null;
+
+    switch (expr.operator.type) {
+      case TokenType.MINUS:
+        _checkNumberOperand(expr.operator, right);
+        return -(right as num);
+      case TokenType.BANG:
+        return !_isTruthy(right);
+      default:
+        return null;
+    }
+  }
+
+  Object? _evaluate(Expr expr) {
+    return expr.accept(this);
+  }
+
+  bool _isTruthy(Object? obj) {
+    if (obj == null) return false;
+    if (obj is bool) return obj;
+
+    return true;
+  }
+
+  bool _isEqual(Object? a, Object? b) {
+    if (a == null && b == null) return true;
+    if (a == null || b == null) return false;
+
+    return a == b;
+  }
+
+  void _checkNumberOperand(Token operator, Object? operand) {
+    if (operand is num) return;
+    throw RuntimeError(operator, 'Operand must be a number');
+  }
+
+  void _checkNumberOperands(Token operator, Object? left, Object? right) {
+    if (left is num && right is num) return;
+
+    throw RuntimeError(operator, 'Operand must be numbers');
+  }
+}
