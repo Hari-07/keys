@@ -14,12 +14,17 @@ void main(List<String> args) {
     'Literal : Object? value',
     'Unary : Token operator, Expr right',
   ]);
+
+  _defineAst(outputDir, 'Stmt', [
+    'Expression : Expr expression',
+    'Print      : Expr expression',
+  ]);
 }
 
 void _defineAst(
     String outputDir, String baseClassName, List<String> types) async {
   String astPath = '$outputDir/${baseClassName.toLowerCase()}.dart';
-  String visitorPath = '$outputDir/visitor.dart';
+  String visitorPath = '$outputDir/${baseClassName.toLowerCase()}_visitor.dart';
 
   final astFile = File(astPath).openWrite();
   final visitorFile = File(visitorPath).openWrite();
@@ -38,7 +43,7 @@ void _defineVisitor(
 ) {
   outputFile.writeln("import '${baseClassName.toLowerCase()}.dart';");
   outputFile.writeln();
-  outputFile.writeln('abstract class Visitor<R> {');
+  outputFile.writeln('abstract class ${baseClassName}Visitor<R> {');
 
   for (final type in types) {
     final className = type.split(':')[0].trim();
@@ -56,7 +61,7 @@ void _defineASTClass(
   List<String> types,
 ) {
   outputFile.writeln("import 'token.dart';");
-  outputFile.writeln("import 'visitor.dart';");
+  outputFile.writeln("import '${baseClassName.toLowerCase()}_visitor.dart';");
   outputFile.writeln();
 
   _defineAbstractClass(outputFile, baseClassName);
@@ -75,7 +80,7 @@ void _defineASTClass(
 
 void _defineAbstractClass(IOSink outputFile, String baseClassName) {
   outputFile.writeln('abstract class $baseClassName {');
-  outputFile.writeln('  R accept<R>(Visitor<R> visitor);');
+  outputFile.writeln('  R accept<R>(${baseClassName}Visitor<R> visitor);');
   outputFile.writeln('}');
 }
 
@@ -100,7 +105,7 @@ void _defineType(IOSink outputFile, String baseClassName, String className,
   outputFile.writeln();
 
   outputFile.writeln('  @override');
-  outputFile.writeln('  R accept<R>(Visitor<R> visitor) {');
+  outputFile.writeln('  R accept<R>(${baseClassName}Visitor<R> visitor) {');
   outputFile.writeln('    return visitor.visit$className$baseClassName(this);');
   outputFile.writeln('  }');
 

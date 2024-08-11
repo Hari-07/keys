@@ -1,0 +1,32 @@
+import 'expr.dart';
+import 'stmt_visitor.dart';
+
+abstract class Stmt {
+  R accept<R>(StmtVisitor<R> visitor);
+}
+
+class ExpressionStmt extends Stmt {
+  final Expr expression;
+
+  ExpressionStmt(
+    this.expression,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitExpressionStmt(this);
+  }
+}
+
+class PrintStmt extends Stmt {
+  final Expr expression;
+
+  PrintStmt(
+    this.expression,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitPrintStmt(this);
+  }
+}

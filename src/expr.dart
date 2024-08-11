@@ -1,8 +1,8 @@
 import 'token.dart';
-import 'visitor.dart';
+import 'expr_visitor.dart';
 
 abstract class Expr {
-  R accept<R>(Visitor<R> visitor);
+  R accept<R>(ExprVisitor<R> visitor);
 }
 
 class BinaryExpr extends Expr {
@@ -17,7 +17,7 @@ class BinaryExpr extends Expr {
   );
 
   @override
-  R accept<R>(Visitor<R> visitor) {
+  R accept<R>(ExprVisitor<R> visitor) {
     return visitor.visitBinaryExpr(this);
   }
 }
@@ -30,7 +30,7 @@ class GroupingExpr extends Expr {
   );
 
   @override
-  R accept<R>(Visitor<R> visitor) {
+  R accept<R>(ExprVisitor<R> visitor) {
     return visitor.visitGroupingExpr(this);
   }
 }
@@ -43,7 +43,7 @@ class LiteralExpr extends Expr {
   );
 
   @override
-  R accept<R>(Visitor<R> visitor) {
+  R accept<R>(ExprVisitor<R> visitor) {
     return visitor.visitLiteralExpr(this);
   }
 }
@@ -58,7 +58,7 @@ class UnaryExpr extends Expr {
   );
 
   @override
-  R accept<R>(Visitor<R> visitor) {
+  R accept<R>(ExprVisitor<R> visitor) {
     return visitor.visitUnaryExpr(this);
   }
 }

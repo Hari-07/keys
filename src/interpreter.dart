@@ -1,11 +1,13 @@
 import 'expr.dart';
+import 'expr_visitor.dart';
 import 'keys.dart';
 import 'runtime_error.dart';
+import 'stmt.dart';
+import 'stmt_visitor.dart';
 import 'token.dart';
 import 'token_types.dart';
-import 'visitor.dart';
 
-class Interpreter implements Visitor<Object?> {
+class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
   void interpret(Expr expression) {
     try {
       final value = _evaluate(expression);
@@ -128,5 +130,17 @@ class Interpreter implements Visitor<Object?> {
     if (left is num && right is num) return;
 
     throw RuntimeError(operator, 'Operand must be numbers');
+  }
+
+  @override
+  Object? visitExpressionStmt(ExpressionStmt stmt) {
+    // TODO: implement visitExpressionStmt
+    throw UnimplementedError();
+  }
+
+  @override
+  Object? visitPrintStmt(PrintStmt stmt) {
+    // TODO: implement visitPrintStmt
+    throw UnimplementedError();
   }
 }
