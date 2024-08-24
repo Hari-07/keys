@@ -1,8 +1,14 @@
 import 'expr.dart';
 import 'keys.dart';
+import 'stmt.dart';
 import 'token.dart';
 import 'token_types.dart';
 
+/// program        → statement* EOF ;
+/// statement      → exprStmt
+///                | printStmt ;
+/// exprStmt       → expression ";" ;
+/// printStmt      → "print" expression ";" ;
 /// expression     → equality ;
 /// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 /// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
@@ -19,15 +25,34 @@ class Parser {
 
   Parser(this._tokens);
 
-  Expr? parse() {
-    try {
-      return _expression();
-    } on ParseError catch (_) {
-      return null;
+  List<Stmt> parse() {
+    List<Stmt> statements = [];
+    while (!_isAtEnd()) {
+      statements.add(_statement());
     }
+
+    return statements;
   }
 
   /// Grammar rules
+
+  Stmt _statement() {
+    if (_match([TokenType.PRINT])) return _printStatement();
+
+    return _expressionStatement();
+  }
+
+  Stmt _printStatement() {
+    final value = _expression();
+    _consume(TokenType.SEMICOLON, "Expect ';' after value");
+    return PrintStmt(value);
+  }
+
+  Stmt _expressionStatement() {
+    final expr = _expression();
+    _consume(TokenType.SEMICOLON, "Expect ';' after value");
+    return ExpressionStmt(expr);
+  }
 
   Expr _expression() {
     return _equality();

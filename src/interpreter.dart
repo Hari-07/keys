@@ -7,14 +7,19 @@ import 'stmt_visitor.dart';
 import 'token.dart';
 import 'token_types.dart';
 
-class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
-  void interpret(Expr expression) {
+class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
+  void interpret(List<Stmt> stmts) {
     try {
-      final value = _evaluate(expression);
-      print(_stringify(value));
+      for (final stmt in stmts) {
+        _execute(stmt);
+      }
     } on RuntimeError catch (error) {
       Keys.runtimeError(error);
     }
+  }
+
+  void _execute(Stmt stmt) {
+    stmt.accept(this);
   }
 
   String _stringify(Object? object) {
@@ -133,14 +138,13 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<Object?> {
   }
 
   @override
-  Object? visitExpressionStmt(ExpressionStmt stmt) {
-    // TODO: implement visitExpressionStmt
-    throw UnimplementedError();
+  void visitExpressionStmt(ExpressionStmt stmt) {
+    _evaluate(stmt.expression);
   }
 
   @override
-  Object? visitPrintStmt(PrintStmt stmt) {
-    // TODO: implement visitPrintStmt
-    throw UnimplementedError();
+  void visitPrintStmt(PrintStmt stmt) {
+    final value = _evaluate(stmt.expression);
+    print(value);
   }
 }
