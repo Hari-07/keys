@@ -4,7 +4,10 @@ import 'stmt.dart';
 import 'token.dart';
 import 'token_types.dart';
 
-/// program        → statement* EOF ;
+/// program        → declration* EOF ;
+/// declaration    → varDecl
+///                | statement;
+/// varDecl        → "var" IDENTIFIER ("=" expression)? ";";
 /// statement      → exprStmt
 ///                | printStmt ;
 /// exprStmt       → expression ";" ;
@@ -16,8 +19,10 @@ import 'token_types.dart';
 /// factor         → unary ( ( "/" | "*" ) unary )* ;
 /// unary          → ( "!" | "-" ) unary
 ///                | primary ;
-/// primary        → NUMBER | STRING | "true" | "false" | "nil"
-///                | "(" expression ")" ;
+/// primary        → NUMBER | STRING
+///                | "true" | "false" | "nil"
+///                | "(" expression ")"
+///                | IDENTIFIER;
 
 class Parser {
   final List<Token> _tokens;
@@ -26,15 +31,26 @@ class Parser {
   Parser(this._tokens);
 
   List<Stmt> parse() {
-    List<Stmt> statements = [];
+    List<Stmt?> statements = [];
     while (!_isAtEnd()) {
-      statements.add(_statement());
+      statements.add(_declaration());
     }
 
-    return statements;
+    return statements.nonNulls.toList();
   }
 
   /// Grammar rules
+
+  Stmt? _declaration() {
+    try {
+      if (_match([TokenType.VAR])) return _varDeclaration();
+
+      return _statement();
+    } catch (e) {
+      _synchronize();
+      return null;
+    }
+  }
 
   Stmt _statement() {
     if (_match([TokenType.PRINT])) return _printStatement();
@@ -46,6 +62,18 @@ class Parser {
     final value = _expression();
     _consume(TokenType.SEMICOLON, "Expect ';' after value");
     return PrintStmt(value);
+  }
+
+  Stmt _varDeclaration() {
+    Token name = _consume(TokenType.IDENTIFIER, 'Expect variable name');
+    Expr? initializer;
+    // If there's an equality operator
+    if (_match([TokenType.EQUAL])) {
+      initializer = _expression();
+    }
+
+    _consume(TokenType.SEMICOLON, "Expect ';' after variable declaration.");
+    return VarStmt(name, initializer);
   }
 
   Stmt _expressionStatement() {
@@ -138,6 +166,10 @@ class Parser {
       return LiteralExpr(_previous().literal);
     }
 
+    if (_match([TokenType.IDENTIFIER])) {
+      return VariableExpr(_previous());
+    }
+
     if (_match([TokenType.LEFT_PAREN])) {
       Expr expr = _expression();
       _consume(TokenType.RIGHT_PAREN, "Expect ')' after expression.");
@@ -149,6 +181,8 @@ class Parser {
 
   /// Utility Methods
 
+  /// Checks if the token matches the given type and if so advances to the next
+  /// token
   bool _match(List<TokenType> types) {
     for (final type in types) {
       if (_check(type)) {
@@ -160,11 +194,13 @@ class Parser {
     return false;
   }
 
+  /// Checks if the token currently being parsed is of the given [TokenType]
   bool _check(TokenType type) {
     if (_isAtEnd()) return false;
     return _peek().type == type;
   }
 
+  /// Moves the parser to the next token and returns the current token
   Token _advance() {
     if (!_isAtEnd()) _current++;
     return _previous();
@@ -174,6 +210,7 @@ class Parser {
     return _peek().type == TokenType.EOF;
   }
 
+  /// Returns the token currently being parsed
   Token _peek() {
     return _tokens[_current];
   }
@@ -184,6 +221,8 @@ class Parser {
 
   // Error Recovery
 
+  /// Consume the current token if it matches the expected [type]
+  /// If it doesn't match returns [message] through error
   Token _consume(TokenType type, String message) {
     if (_check(type)) {
       return _advance();
@@ -195,6 +234,29 @@ class Parser {
   ParseError _error(Token token, String message) {
     Keys.error(token, message);
     return ParseError();
+  }
+
+  void _synchronize() {
+    _advance();
+
+    while (!_isAtEnd()) {
+      if (_previous().type == TokenType.SEMICOLON) return;
+
+      switch (_peek().type) {
+        case TokenType.CLASS:
+        case TokenType.FUN:
+        case TokenType.VAR:
+        case TokenType.FOR:
+        case TokenType.IF:
+        case TokenType.WHILE:
+        case TokenType.PRINT:
+        case TokenType.RETURN:
+          return;
+        default:
+      }
+
+      _advance();
+    }
   }
 }
 

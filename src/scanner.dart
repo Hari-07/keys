@@ -59,6 +59,8 @@ class Scanner {
       // Multi-character tokens
       case '!':
         _addToken(_match('=') ? TokenType.BANG_EQUAL : TokenType.BANG);
+      case '=':
+        _addToken(_match('=') ? TokenType.EQUAL_EQUAL : TokenType.EQUAL);
       case '<':
         _addToken(_match('=') ? TokenType.LESS_EQUAL : TokenType.LESS);
       case '>':

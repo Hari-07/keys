@@ -39,4 +39,9 @@ class AstPrinter implements ExprVisitor<String> {
 
     return result;
   }
+
+  @override
+  String visitVariableExpr(VariableExpr expr) {
+    return expr.name.toString();
+  }
 }

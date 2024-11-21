@@ -1,4 +1,5 @@
 import 'expr.dart';
+import 'token.dart';
 import 'stmt_visitor.dart';
 
 abstract class Stmt {
@@ -28,5 +29,20 @@ class PrintStmt extends Stmt {
   @override
   R accept<R>(StmtVisitor<R> visitor) {
     return visitor.visitPrintStmt(this);
+  }
+}
+
+class VarStmt extends Stmt {
+  final Token name;
+  final Expr? initializer;
+
+  VarStmt(
+    this.name,
+    this.initializer,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitVarStmt(this);
   }
 }

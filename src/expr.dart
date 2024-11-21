@@ -63,3 +63,16 @@ class UnaryExpr extends Expr {
   }
 }
 
+class VariableExpr extends Expr {
+  final Token name;
+
+  VariableExpr(
+    this.name,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitVariableExpr(this);
+  }
+}
+

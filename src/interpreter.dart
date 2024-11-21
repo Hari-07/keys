@@ -1,3 +1,4 @@
+import 'environment.dart';
 import 'expr.dart';
 import 'expr_visitor.dart';
 import 'keys.dart';
@@ -8,6 +9,8 @@ import 'token.dart';
 import 'token_types.dart';
 
 class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
+  final Environment _environment = Environment();
+
   void interpret(List<Stmt> stmts) {
     try {
       for (final stmt in stmts) {
@@ -146,5 +149,22 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   void visitPrintStmt(PrintStmt stmt) {
     final value = _evaluate(stmt.expression);
     print(value);
+  }
+
+  @override
+  void visitVarStmt(VarStmt stmt) {
+    Object? value;
+
+    final initializer = stmt.initializer;
+    if (initializer != null) {
+      value = _evaluate(initializer);
+    }
+
+    _environment.define(stmt.name.lexeme, value);
+  }
+
+  @override
+  Object? visitVariableExpr(VariableExpr expr) {
+    return _environment.get(expr.name);
   }
 }

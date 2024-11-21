@@ -54,6 +54,7 @@ class Keys {
     final tokens = Scanner(line).scanTokens();
     final parser = Parser(tokens);
     final expression = parser.parse();
+
     interpreter.interpret(expression);
   }
 
