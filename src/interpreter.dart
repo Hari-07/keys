@@ -167,4 +167,11 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   Object? visitVariableExpr(VariableExpr expr) {
     return _environment.get(expr.name);
   }
+
+  @override
+  Object? visitAssignExpr(AssignExpr expr) {
+    Object? value = _evaluate(expr.value);
+    _environment.assign(expr.name, value);
+    return value;
+  }
 }

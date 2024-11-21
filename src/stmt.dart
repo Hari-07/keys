@@ -1,6 +1,6 @@
 import 'expr.dart';
-import 'token.dart';
 import 'stmt_visitor.dart';
+import 'token.dart';
 
 abstract class Stmt {
   R accept<R>(StmtVisitor<R> visitor);

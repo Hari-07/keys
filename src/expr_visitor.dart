@@ -1,6 +1,7 @@
 import 'expr.dart';
 
 abstract class ExprVisitor<R> {
+  R visitAssignExpr(AssignExpr expr);
   R visitBinaryExpr(BinaryExpr expr);
   R visitGroupingExpr(GroupingExpr expr);
   R visitLiteralExpr(LiteralExpr expr);

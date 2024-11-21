@@ -12,7 +12,9 @@ import 'token_types.dart';
 ///                | printStmt ;
 /// exprStmt       → expression ";" ;
 /// printStmt      → "print" expression ";" ;
-/// expression     → equality ;
+/// expression     → assignment
+/// assignment     → IDENTIFIER "=" assignment
+///                | equality ;
 /// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 /// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 /// term           → factor ( ( "-" | "+" ) factor )* ;
@@ -83,7 +85,25 @@ class Parser {
   }
 
   Expr _expression() {
-    return _equality();
+    return _assignment();
+    // return _equality();
+  }
+
+  Expr _assignment() {
+    Expr expr = _equality();
+    if (_match([TokenType.EQUAL])) {
+      Token equals = _previous();
+      Expr value = _assignment();
+
+      if (expr is VariableExpr) {
+        Token name = expr.name;
+        return AssignExpr(name, value);
+      }
+
+      _error(equals, 'Invalid assignment target');
+    }
+
+    return expr;
   }
 
   Expr _equality() {

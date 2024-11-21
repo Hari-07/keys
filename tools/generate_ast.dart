@@ -9,6 +9,7 @@ void main(List<String> args) {
   String outputDir = args[0];
 
   _defineAst(outputDir, 'Expr', [
+    'Assign: Token name, Expr value',
     'Binary : Expr left, Token operator, Expr right',
     'Grouping: Expr expression',
     'Literal : Object? value',
@@ -19,7 +20,7 @@ void main(List<String> args) {
   _defineAst(outputDir, 'Stmt', [
     'Expression : Expr expression',
     'Print      : Expr expression',
-    'Var        : Token name, Expr initializer',
+    'Var        : Token name, Expr? initializer',
   ]);
 }
 

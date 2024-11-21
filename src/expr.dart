@@ -5,6 +5,21 @@ abstract class Expr {
   R accept<R>(ExprVisitor<R> visitor);
 }
 
+class AssignExpr extends Expr {
+  final Token name;
+  final Expr value;
+
+  AssignExpr(
+    this.name,
+    this.value,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitAssignExpr(this);
+  }
+}
+
 class BinaryExpr extends Expr {
   final Expr left;
   final Token operator;
