@@ -9,7 +9,9 @@ import 'token_types.dart';
 ///                | statement;
 /// varDecl        → "var" IDENTIFIER ("=" expression)? ";";
 /// statement      → exprStmt
-///                | printStmt ;
+///                | printStmt
+///                | block;
+/// block          → "{" declaration "}"
 /// exprStmt       → expression ";" ;
 /// printStmt      → "print" expression ";" ;
 /// expression     → assignment
@@ -56,6 +58,7 @@ class Parser {
 
   Stmt _statement() {
     if (_match([TokenType.PRINT])) return _printStatement();
+    if (_match([TokenType.LEFT_BRACE])) return _blockStatement();
 
     return _expressionStatement();
   }
@@ -64,6 +67,17 @@ class Parser {
     final value = _expression();
     _consume(TokenType.SEMICOLON, "Expect ';' after value");
     return PrintStmt(value);
+  }
+
+  Stmt _blockStatement() {
+    List<Stmt?> statements = [];
+
+    while (!_check(TokenType.RIGHT_BRACE) && !_isAtEnd()) {
+      statements.add(_declaration());
+    }
+    _consume(TokenType.RIGHT_BRACE, "Expect '}' after block.");
+
+    return BlockStmt(statements.nonNulls.toList());
   }
 
   Stmt _varDeclaration() {

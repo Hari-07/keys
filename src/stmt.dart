@@ -1,9 +1,22 @@
+import 'token.dart';
 import 'expr.dart';
 import 'stmt_visitor.dart';
-import 'token.dart';
 
 abstract class Stmt {
   R accept<R>(StmtVisitor<R> visitor);
+}
+
+class BlockStmt extends Stmt {
+  final List<Stmt> statements;
+
+  BlockStmt(
+    this.statements,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitBlockStmt(this);
+  }
 }
 
 class ExpressionStmt extends Stmt {
@@ -46,3 +59,4 @@ class VarStmt extends Stmt {
     return visitor.visitVarStmt(this);
   }
 }
+

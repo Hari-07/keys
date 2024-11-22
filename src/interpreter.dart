@@ -9,7 +9,8 @@ import 'token.dart';
 import 'token_types.dart';
 
 class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
-  final Environment _environment = Environment();
+  // Global scope
+  Environment _environment = Environment();
 
   void interpret(List<Stmt> stmts) {
     try {
@@ -173,5 +174,23 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     Object? value = _evaluate(expr.value);
     _environment.assign(expr.name, value);
     return value;
+  }
+
+  @override
+  void visitBlockStmt(BlockStmt stmt) {
+    _executeBlock(stmt.statements, Environment(_environment));
+  }
+
+  void _executeBlock(List<Stmt> statements, Environment environment) {
+    final previous = _environment;
+
+    try {
+      _environment = environment;
+      for (final stmt in statements) {
+        _execute(stmt);
+      }
+    } finally {
+      _environment = previous;
+    }
   }
 }

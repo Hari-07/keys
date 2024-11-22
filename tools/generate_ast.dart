@@ -8,24 +8,39 @@ void main(List<String> args) {
 
   String outputDir = args[0];
 
-  _defineAst(outputDir, 'Expr', [
-    'Assign: Token name, Expr value',
-    'Binary : Expr left, Token operator, Expr right',
-    'Grouping: Expr expression',
-    'Literal : Object? value',
-    'Unary : Token operator, Expr right',
-    'Variable: Token name',
-  ]);
+  _defineAst(
+    outputDir,
+    'Expr',
+    [
+      'Assign: Token name, Expr value',
+      'Binary : Expr left, Token operator, Expr right',
+      'Grouping: Expr expression',
+      'Literal : Object? value',
+      'Unary : Token operator, Expr right',
+      'Variable: Token name',
+    ],
+    additionalImportFiles: ['token'],
+  );
 
-  _defineAst(outputDir, 'Stmt', [
-    'Expression : Expr expression',
-    'Print      : Expr expression',
-    'Var        : Token name, Expr? initializer',
-  ]);
+  _defineAst(
+    outputDir,
+    'Stmt',
+    [
+      'Block      : List<Stmt> statements',
+      'Expression : Expr expression',
+      'Print      : Expr expression',
+      'Var        : Token name, Expr? initializer',
+    ],
+    additionalImportFiles: ['token', 'expr'],
+  );
 }
 
 void _defineAst(
-    String outputDir, String baseClassName, List<String> types) async {
+  String outputDir,
+  String baseClassName,
+  List<String> types, {
+  List<String> additionalImportFiles = const [],
+}) async {
   String astPath = '$outputDir/${baseClassName.toLowerCase()}.dart';
   String visitorPath = '$outputDir/${baseClassName.toLowerCase()}_visitor.dart';
 
@@ -33,7 +48,7 @@ void _defineAst(
   final visitorFile = File(visitorPath).openWrite();
 
   _defineVisitor(visitorFile, baseClassName, types);
-  _defineASTClass(astFile, baseClassName, types);
+  _defineASTClass(astFile, baseClassName, types, additionalImportFiles);
 
   await astFile.close();
   await visitorFile.close();
@@ -62,8 +77,11 @@ void _defineASTClass(
   IOSink outputFile,
   String baseClassName,
   List<String> types,
+  List<String> additionalImportFiles,
 ) {
-  outputFile.writeln("import 'token.dart';");
+  for (final import in additionalImportFiles) {
+    outputFile.writeln("import '$import.dart';");
+  }
   outputFile.writeln("import '${baseClassName.toLowerCase()}_visitor.dart';");
   outputFile.writeln();
 
