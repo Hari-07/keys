@@ -32,6 +32,23 @@ class ExpressionStmt extends Stmt {
   }
 }
 
+class IfStmt extends Stmt {
+  final Expr condition;
+  final Stmt thenBranch;
+  final Stmt? elseBranch;
+
+  IfStmt(
+    this.condition,
+    this.thenBranch,
+    this.elseBranch,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitIfStmt(this);
+  }
+}
+
 class PrintStmt extends Stmt {
   final Expr expression;
 

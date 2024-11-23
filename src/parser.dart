@@ -9,8 +9,11 @@ import 'token_types.dart';
 ///                | statement;
 /// varDecl        → "var" IDENTIFIER ("=" expression)? ";";
 /// statement      → exprStmt
+///                | ifStmt
 ///                | printStmt
 ///                | block;
+/// ifStmt         → "if" "(" expression ")" statement
+///                  ( "else" statement )?;
 /// block          → "{" declaration "}"
 /// exprStmt       → expression ";" ;
 /// printStmt      → "print" expression ";" ;
@@ -57,10 +60,26 @@ class Parser {
   }
 
   Stmt _statement() {
+    if (_match([TokenType.IF])) return _ifStatement();
     if (_match([TokenType.PRINT])) return _printStatement();
     if (_match([TokenType.LEFT_BRACE])) return _blockStatement();
 
     return _expressionStatement();
+  }
+
+  Stmt _ifStatement() {
+    _consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.");
+    Expr condition = _expression();
+    _consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition");
+
+    Stmt thenBranch = _statement();
+
+    Stmt? elseBranch;
+    if (_match([TokenType.ELSE])) {
+      elseBranch = _statement();
+    }
+
+    return IfStmt(condition, thenBranch, elseBranch);
   }
 
   Stmt _printStatement() {
@@ -100,7 +119,6 @@ class Parser {
 
   Expr _expression() {
     return _assignment();
-    // return _equality();
   }
 
   Expr _assignment() {

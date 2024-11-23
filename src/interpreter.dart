@@ -193,4 +193,15 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
       _environment = previous;
     }
   }
+
+  @override
+  void visitIfStmt(IfStmt stmt) {
+    if (_isTruthy(stmt.condition)) {
+      _execute(stmt.thenBranch);
+    } else if (stmt.elseBranch != null) {
+      _execute(stmt.elseBranch!);
+    }
+
+    return;
+  }
 }
