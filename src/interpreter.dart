@@ -204,4 +204,17 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
     return;
   }
+
+  @override
+  Object? visitLogicalExpr(LogicalExpr expr) {
+    final left = _evaluate(expr.left);
+
+    if (expr.operator.type == TokenType.OR) {
+      if (_isTruthy(left)) return left;
+    } else {
+      if (!_isTruthy(left)) return left;
+    }
+
+    return _evaluate(expr.right);
+  }
 }

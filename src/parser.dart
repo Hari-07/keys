@@ -19,7 +19,9 @@ import 'token_types.dart';
 /// printStmt      → "print" expression ";" ;
 /// expression     → assignment
 /// assignment     → IDENTIFIER "=" assignment
-///                | equality ;
+///                | logic_or;
+/// logic_or       → logic_and ( "or" logic_and)*;
+/// logic_and      → equality ( "and" equality)*;
 /// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
 /// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 /// term           → factor ( ( "-" | "+" ) factor )* ;
@@ -122,7 +124,7 @@ class Parser {
   }
 
   Expr _assignment() {
-    Expr expr = _equality();
+    Expr expr = _or();
     if (_match([TokenType.EQUAL])) {
       Token equals = _previous();
       Expr value = _assignment();
@@ -133,6 +135,30 @@ class Parser {
       }
 
       _error(equals, 'Invalid assignment target');
+    }
+
+    return expr;
+  }
+
+  Expr _or() {
+    Expr expr = _and();
+
+    while (_match([TokenType.OR])) {
+      Token operator = _previous();
+      Expr right = _and();
+      expr = LogicalExpr(expr, operator, right);
+    }
+
+    return expr;
+  }
+
+  Expr _and() {
+    Expr expr = _equality();
+
+    while (_match([TokenType.AND])) {
+      Token operator = _previous();
+      Expr right = _equality();
+      expr = LogicalExpr(expr, operator, right);
     }
 
     return expr;

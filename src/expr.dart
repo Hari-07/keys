@@ -63,6 +63,23 @@ class LiteralExpr extends Expr {
   }
 }
 
+class LogicalExpr extends Expr {
+  final Expr left;
+  final Token operator;
+  final Expr right;
+
+  LogicalExpr(
+    this.left,
+    this.operator,
+    this.right,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitLogicalExpr(this);
+  }
+}
+
 class UnaryExpr extends Expr {
   final Token operator;
   final Expr right;
