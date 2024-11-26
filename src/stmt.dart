@@ -77,3 +77,18 @@ class VarStmt extends Stmt {
   }
 }
 
+class WhileStmt extends Stmt {
+  final Expr condition;
+  final Stmt body;
+
+  WhileStmt(
+    this.condition,
+    this.body,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitWhileStmt(this);
+  }
+}
+

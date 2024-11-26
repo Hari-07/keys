@@ -6,4 +6,5 @@ abstract class StmtVisitor<R> {
   R visitIfStmt(IfStmt stmt);
   R visitPrintStmt(PrintStmt stmt);
   R visitVarStmt(VarStmt stmt);
+  R visitWhileStmt(WhileStmt stmt);
 }

@@ -7,30 +7,32 @@ import 'token_types.dart';
 /// program        → declration* EOF ;
 /// declaration    → varDecl
 ///                | statement;
-/// varDecl        → "var" IDENTIFIER ("=" expression)? ";";
+/// varDecl        → 'var' IDENTIFIER ('=' expression)? ';';
 /// statement      → exprStmt
 ///                | ifStmt
 ///                | printStmt
+///                | whileStmt
 ///                | block;
-/// ifStmt         → "if" "(" expression ")" statement
-///                  ( "else" statement )?;
-/// block          → "{" declaration "}"
-/// exprStmt       → expression ";" ;
-/// printStmt      → "print" expression ";" ;
+/// ifStmt         → 'if' '(' expression ')' statement
+///                  ( 'else' statement )?;
+/// block          → '{' declaration '}'
+/// exprStmt       → expression ';' ;
+/// printStmt      → 'print' expression ';' ;
+/// whileStmt      → 'while ' '(' expression ')' statement;
 /// expression     → assignment
-/// assignment     → IDENTIFIER "=" assignment
+/// assignment     → IDENTIFIER '=' assignment
 ///                | logic_or;
-/// logic_or       → logic_and ( "or" logic_and)*;
-/// logic_and      → equality ( "and" equality)*;
-/// equality       → comparison ( ( "!=" | "==" ) comparison )* ;
-/// comparison     → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
-/// term           → factor ( ( "-" | "+" ) factor )* ;
-/// factor         → unary ( ( "/" | "*" ) unary )* ;
-/// unary          → ( "!" | "-" ) unary
+/// logic_or       → logic_and ( 'or' logic_and)*;
+/// logic_and      → equality ( 'and' equality)*;
+/// equality       → comparison ( ( '!=' | '==' ) comparison )* ;
+/// comparison     → term ( ( '>' | '>=' | '<' | '<=' ) term )* ;
+/// term           → factor ( ( '-' | '+' ) factor )* ;
+/// factor         → unary ( ( '/' | '*' ) unary )* ;
+/// unary          → ( '!' | '-' ) unary
 ///                | primary ;
 /// primary        → NUMBER | STRING
-///                | "true" | "false" | "nil"
-///                | "(" expression ")"
+///                | 'true' | 'false' | 'nil'
+///                | '(' expression ')'
 ///                | IDENTIFIER;
 
 class Parser {
@@ -64,6 +66,7 @@ class Parser {
   Stmt _statement() {
     if (_match([TokenType.IF])) return _ifStatement();
     if (_match([TokenType.PRINT])) return _printStatement();
+    if (_match([TokenType.WHILE])) return _whileStatement();
     if (_match([TokenType.LEFT_BRACE])) return _blockStatement();
 
     return _expressionStatement();
@@ -88,6 +91,16 @@ class Parser {
     final value = _expression();
     _consume(TokenType.SEMICOLON, "Expect ';' after value");
     return PrintStmt(value);
+  }
+
+  Stmt _whileStatement() {
+    _consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.");
+    Expr condition = _expression();
+    _consume(TokenType.RIGHT_PAREN, "Expect ')' after condition.");
+
+    Stmt body = _statement();
+
+    return WhileStmt(condition, body);
   }
 
   Stmt _blockStatement() {

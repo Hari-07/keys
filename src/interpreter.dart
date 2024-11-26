@@ -217,4 +217,11 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
     return _evaluate(expr.right);
   }
+
+  @override
+  void visitWhileStmt(WhileStmt stmt) {
+    while (_isTruthy(stmt.condition)) {
+      _execute(stmt.body);
+    }
+  }
 }
