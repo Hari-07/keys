@@ -9,6 +9,7 @@ import 'token_types.dart';
 ///                | statement;
 /// varDecl        → 'var' IDENTIFIER ('=' expression)? ';';
 /// statement      → exprStmt
+///                | forStmt
 ///                | ifStmt
 ///                | printStmt
 ///                | whileStmt
@@ -17,6 +18,9 @@ import 'token_types.dart';
 ///                  ( 'else' statement )?;
 /// block          → '{' declaration '}'
 /// exprStmt       → expression ';' ;
+/// forStmt        → 'for ' '(' (varDecl| exprStmt | ';')
+///                   expression? ';'
+///                   expression? ')' statement ;
 /// printStmt      → 'print' expression ';' ;
 /// whileStmt      → 'while ' '(' expression ')' statement;
 /// expression     → assignment
@@ -64,12 +68,63 @@ class Parser {
   }
 
   Stmt _statement() {
+    if (_match([TokenType.FOR])) return _forStatement();
     if (_match([TokenType.IF])) return _ifStatement();
     if (_match([TokenType.PRINT])) return _printStatement();
     if (_match([TokenType.WHILE])) return _whileStatement();
     if (_match([TokenType.LEFT_BRACE])) return _blockStatement();
 
     return _expressionStatement();
+  }
+
+  // Desugaring a for loop into a while loop
+  Stmt _forStatement() {
+    _consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.");
+
+    Stmt? initializer;
+    if (_match([TokenType.SEMICOLON])) {
+      initializer = null;
+    } else if (_match([TokenType.VAR])) {
+      initializer = _varDeclaration();
+    } else {
+      initializer = _expressionStatement();
+    }
+
+    Expr? condition;
+    if (!_check(TokenType.SEMICOLON)) {
+      condition = _expression();
+    }
+    _consume(TokenType.SEMICOLON, "Expect ';' after loop condition.");
+
+    Expr? increment;
+    if (!_check(TokenType.RIGHT_PAREN)) {
+      increment = _expression();
+    }
+    _consume(TokenType.RIGHT_PAREN, "Expect ')' after for clause.");
+
+    Stmt body = _statement();
+
+    // Modify body to end with increment
+    if (increment != null) {
+      body = BlockStmt([
+        body,
+        ExpressionStmt(increment),
+      ]);
+    }
+
+    // Condition default to always true
+    // condition ??= LiteralExpr(true);
+    if (condition != null) body = WhileStmt(condition, body);
+
+    // Again coalesce initializer and while loop
+    if (initializer != null) {
+      body = BlockStmt([
+        initializer,
+        body,
+      ]);
+    }
+
+    return body;
   }
 
   Stmt _ifStatement() {

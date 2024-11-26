@@ -220,7 +220,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitWhileStmt(WhileStmt stmt) {
-    while (_isTruthy(stmt.condition)) {
+    while (_isTruthy(_evaluate(stmt.condition))) {
       _execute(stmt.body);
     }
   }
