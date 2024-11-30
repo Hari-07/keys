@@ -5,13 +5,18 @@ import 'token.dart';
 import 'token_types.dart';
 
 /// program        → declration* EOF ;
-/// declaration    → varDecl
+/// declaration    → funDecl
+///                | varDecl
 ///                | statement;
+/// funDecl        → "fun" function;
+/// function       → IDENTIFIER '(' parameters? ')' block ;
+/// parameters     → IDENTIFIER ( "," IDENTIFIER )* ;
 /// varDecl        → 'var' IDENTIFIER ('=' expression)? ';';
 /// statement      → exprStmt
 ///                | forStmt
 ///                | ifStmt
 ///                | printStmt
+///                | returnStmt
 ///                | whileStmt
 ///                | block;
 /// ifStmt         → 'if' '(' expression ')' statement
@@ -23,6 +28,7 @@ import 'token_types.dart';
 ///                   expression? ')' statement ;
 /// printStmt      → 'print' expression ';' ;
 /// whileStmt      → 'while ' '(' expression ')' statement;
+/// returnStmt     → 'return' expression? ';' ;
 /// expression     → assignment
 /// assignment     → IDENTIFIER '=' assignment
 ///                | logic_or;
@@ -32,8 +38,9 @@ import 'token_types.dart';
 /// comparison     → term ( ( '>' | '>=' | '<' | '<=' ) term )* ;
 /// term           → factor ( ( '-' | '+' ) factor )* ;
 /// factor         → unary ( ( '/' | '*' ) unary )* ;
-/// unary          → ( '!' | '-' ) unary
-///                | primary ;
+/// unary          → ( '!' | '-' ) unary | call;
+/// call           → primary ( '(' arguments ')' )* ;
+/// arguments      → expression (',' expression)* ;
 /// primary        → NUMBER | STRING
 ///                | 'true' | 'false' | 'nil'
 ///                | '(' expression ')'
@@ -58,6 +65,7 @@ class Parser {
 
   Stmt? _declaration() {
     try {
+      if (_match([TokenType.FUN])) return _function('function');
       if (_match([TokenType.VAR])) return _varDeclaration();
 
       return _statement();
@@ -71,6 +79,7 @@ class Parser {
     if (_match([TokenType.FOR])) return _forStatement();
     if (_match([TokenType.IF])) return _ifStatement();
     if (_match([TokenType.PRINT])) return _printStatement();
+    if (_match([TokenType.RETURN])) return _returnStatement();
     if (_match([TokenType.WHILE])) return _whileStatement();
     if (_match([TokenType.LEFT_BRACE])) return _blockStatement();
 
@@ -130,7 +139,7 @@ class Parser {
   Stmt _ifStatement() {
     _consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.");
     Expr condition = _expression();
-    _consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition");
+    _consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.");
 
     Stmt thenBranch = _statement();
 
@@ -142,10 +151,22 @@ class Parser {
     return IfStmt(condition, thenBranch, elseBranch);
   }
 
-  Stmt _printStatement() {
+  PrintStmt _printStatement() {
     final value = _expression();
-    _consume(TokenType.SEMICOLON, "Expect ';' after value");
+    _consume(TokenType.SEMICOLON, "Expect ';' after value.");
     return PrintStmt(value);
+  }
+
+  ReturnStmt _returnStatement() {
+    Token keyword = _previous();
+    Expr? value;
+
+    if (!_check(TokenType.SEMICOLON)) {
+      value = _expression();
+    }
+
+    _consume(TokenType.SEMICOLON, "Expect ';' after return value");
+    return ReturnStmt(keyword, value);
   }
 
   Stmt _whileStatement() {
@@ -158,7 +179,7 @@ class Parser {
     return WhileStmt(condition, body);
   }
 
-  Stmt _blockStatement() {
+  BlockStmt _blockStatement() {
     List<Stmt?> statements = [];
 
     while (!_check(TokenType.RIGHT_BRACE) && !_isAtEnd()) {
@@ -170,7 +191,7 @@ class Parser {
   }
 
   Stmt _varDeclaration() {
-    Token name = _consume(TokenType.IDENTIFIER, 'Expect variable name');
+    Token name = _consume(TokenType.IDENTIFIER, 'Expect variable name.');
     Expr? initializer;
     // If there's an equality operator
     if (_match([TokenType.EQUAL])) {
@@ -181,12 +202,35 @@ class Parser {
     return VarStmt(name, initializer);
   }
 
+  FunctionStmt _function(String kind) {
+    Token name = _consume(TokenType.IDENTIFIER, 'Expect $kind name.');
+
+    _consume(TokenType.LEFT_PAREN, "Expect '(' after $kind name.");
+    List<Token> params = [];
+    if (!_check(TokenType.RIGHT_PAREN)) {
+      do {
+        if (params.length > 255) {
+          _error(_peek(), "Can't have more than 255 parameters.");
+        }
+
+        params.add(_consume(TokenType.IDENTIFIER, 'Expect parameter name'));
+      } while (_match([TokenType.COMMA]));
+    }
+
+    _consume(TokenType.RIGHT_PAREN, "Expect ')' after parameters.");
+
+    _consume(TokenType.LEFT_BRACE, "Expect '{' before $kind body.");
+    List<Stmt> body = _blockStatement().statements;
+    return FunctionStmt(name, params, body);
+  }
+
   Stmt _expressionStatement() {
     final expr = _expression();
-    _consume(TokenType.SEMICOLON, "Expect ';' after value");
+    _consume(TokenType.SEMICOLON, "Expect ';' after value.");
     return ExpressionStmt(expr);
   }
 
+  /// Consumes the expression currently being parsed and moves the parser ahead
   Expr _expression() {
     return _assignment();
   }
@@ -202,7 +246,7 @@ class Parser {
         return AssignExpr(name, value);
       }
 
-      _error(equals, 'Invalid assignment target');
+      _error(equals, 'Invalid assignment target.');
     }
 
     return expr;
@@ -292,7 +336,39 @@ class Parser {
       return UnaryExpr(operator, right);
     }
 
-    return _primary();
+    return _call();
+  }
+
+  Expr _call() {
+    Expr expr = _primary();
+
+    while (true) {
+      if (_match([TokenType.LEFT_PAREN])) {
+        expr = _finishCall(expr);
+      } else {
+        break;
+      }
+    }
+
+    return expr;
+  }
+
+  Expr _finishCall(Expr callee) {
+    List<Expr> args = [];
+
+    if (!_check(TokenType.RIGHT_PAREN)) {
+      do {
+        if (args.length > 255) {
+          _error(_peek(), 'Cannot have more than 255 arguments.');
+        }
+        args.add(_expression());
+      } while (_match([TokenType.COMMA]));
+    }
+
+    Token paren =
+        _consume(TokenType.RIGHT_PAREN, "Expect ')' after arguments.");
+
+    return CallExpr(callee, paren, args);
   }
 
   Expr _primary() {

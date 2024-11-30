@@ -32,6 +32,23 @@ class ExpressionStmt extends Stmt {
   }
 }
 
+class FunctionStmt extends Stmt {
+  final Token name;
+  final List<Token> params;
+  final List<Stmt> body;
+
+  FunctionStmt(
+    this.name,
+    this.params,
+    this.body,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitFunctionStmt(this);
+  }
+}
+
 class IfStmt extends Stmt {
   final Expr condition;
   final Stmt thenBranch;
@@ -59,6 +76,21 @@ class PrintStmt extends Stmt {
   @override
   R accept<R>(StmtVisitor<R> visitor) {
     return visitor.visitPrintStmt(this);
+  }
+}
+
+class ReturnStmt extends Stmt {
+  final Token keyword;
+  final Expr? value;
+
+  ReturnStmt(
+    this.keyword,
+    this.value,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitReturnStmt(this);
   }
 }
 

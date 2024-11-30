@@ -1,7 +1,11 @@
 import 'environment.dart';
 import 'expr.dart';
 import 'expr_visitor.dart';
+import 'functions/keys_function.dart';
+import 'functions/native_functions.dart';
 import 'keys.dart';
+import 'keys_callable.dart';
+import 'return.dart';
 import 'runtime_error.dart';
 import 'stmt.dart';
 import 'stmt_visitor.dart';
@@ -10,7 +14,14 @@ import 'token_types.dart';
 
 class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   // Global scope
-  Environment _environment = Environment();
+  final Environment globals = Environment();
+  late Environment _environment;
+
+  Interpreter() {
+    _environment = globals;
+
+    globals.define('clock', Clock());
+  }
 
   void interpret(List<Stmt> stmts) {
     try {
@@ -178,10 +189,10 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitBlockStmt(BlockStmt stmt) {
-    _executeBlock(stmt.statements, Environment(_environment));
+    executeBlock(stmt.statements, Environment(_environment));
   }
 
-  void _executeBlock(List<Stmt> statements, Environment environment) {
+  void executeBlock(List<Stmt> statements, Environment environment) {
     final previous = _environment;
 
     try {
@@ -196,7 +207,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitIfStmt(IfStmt stmt) {
-    if (_isTruthy(stmt.condition)) {
+    if (_isTruthy(_evaluate(stmt.condition))) {
       _execute(stmt.thenBranch);
     } else if (stmt.elseBranch != null) {
       _execute(stmt.elseBranch!);
@@ -223,5 +234,45 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     while (_isTruthy(_evaluate(stmt.condition))) {
       _execute(stmt.body);
     }
+  }
+
+  @override
+  Object? visitCallExpr(CallExpr expr) {
+    final callee = _evaluate(expr.callee);
+
+    List<Object?> evaluatedArgs = [];
+    for (final arg in expr.arguments) {
+      evaluatedArgs.add(_evaluate(arg));
+    }
+
+    if (callee is! KeysCallable) {
+      throw RuntimeError(expr.paren, 'Cannot be invoked');
+    }
+
+    KeysCallable function = callee;
+
+    if (evaluatedArgs.length != function.arity()) {
+      throw RuntimeError(
+        expr.paren,
+        'Expected ${function.arity()} arguments but got ${evaluatedArgs.length}.',
+      );
+    }
+
+    return function.call(this, evaluatedArgs);
+  }
+
+  @override
+  void visitFunctionStmt(FunctionStmt stmt) {
+    KeysFunction fn = KeysFunction(stmt);
+    _environment.define(stmt.name.lexeme, fn);
+  }
+
+  @override
+  void visitReturnStmt(ReturnStmt stmt) {
+    Object? value;
+    final returnValue = stmt.value;
+    if (returnValue != null) value = _evaluate(returnValue);
+
+    throw Return(value);
   }
 }

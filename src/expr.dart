@@ -37,6 +37,23 @@ class BinaryExpr extends Expr {
   }
 }
 
+class CallExpr extends Expr {
+  final Expr callee;
+  final Token paren;
+  final List<Expr> arguments;
+
+  CallExpr(
+    this.callee,
+    this.paren,
+    this.arguments,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitCallExpr(this);
+  }
+}
+
 class GroupingExpr extends Expr {
   final Expr expression;
 
