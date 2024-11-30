@@ -6,8 +6,9 @@ import '../stmt.dart';
 
 class KeysFunction implements KeysCallable {
   final FunctionStmt _declaration;
+  final Environment _closure;
 
-  KeysFunction(this._declaration);
+  KeysFunction(this._declaration, this._closure);
 
   @override
   int arity() {
@@ -16,7 +17,7 @@ class KeysFunction implements KeysCallable {
 
   @override
   Object? call(Interpreter interpreter, List<Object?> arguments) {
-    Environment environment = Environment(interpreter.globals);
+    Environment environment = Environment(_closure);
     for (int i = 0; i < _declaration.params.length; i++) {
       environment.define(_declaration.params[i].lexeme, arguments[i]);
     }

@@ -263,7 +263,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitFunctionStmt(FunctionStmt stmt) {
-    KeysFunction fn = KeysFunction(stmt);
+    KeysFunction fn = KeysFunction(stmt, _environment);
     _environment.define(stmt.name.lexeme, fn);
   }
 
