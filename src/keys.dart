@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'interpreter.dart';
 import 'parser.dart';
+import 'resolver.dart';
 import 'runtime_error.dart';
 import 'scanner.dart';
 import 'token.dart';
@@ -53,9 +54,16 @@ class Keys {
   static void run(String line) {
     final tokens = Scanner(line).scanTokens();
     final parser = Parser(tokens);
-    final expression = parser.parse();
+    final stmts = parser.parse();
 
-    interpreter.interpret(expression);
+    if (hadError) return;
+
+    Resolver resolver = Resolver(interpreter);
+    resolver.resolveStatements(stmts);
+
+    if (hadError) return;
+
+    interpreter.interpret(stmts);
   }
 
   static void simplerError(int line, String message) {

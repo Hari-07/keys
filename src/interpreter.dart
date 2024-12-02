@@ -16,6 +16,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   // Global scope
   final Environment globals = Environment();
   late Environment _environment;
+  final Map<Expr, int> _locals = {};
 
   Interpreter() {
     _environment = globals;
@@ -177,13 +178,25 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   Object? visitVariableExpr(VariableExpr expr) {
-    return _environment.get(expr.name);
+    final depth = _locals[expr];
+    if (depth == null) {
+      return globals.get(expr.name);
+    } else {
+      return _environment.getAt(depth, expr.name);
+    }
   }
 
   @override
   Object? visitAssignExpr(AssignExpr expr) {
     Object? value = _evaluate(expr.value);
-    _environment.assign(expr.name, value);
+
+    final depth = _locals[expr];
+    if (depth == null) {
+      globals.assign(expr.name, value);
+    } else {
+      _environment.assignAt(depth, expr.name, value);
+    }
+
     return value;
   }
 
@@ -274,5 +287,10 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     if (returnValue != null) value = _evaluate(returnValue);
 
     throw Return(value);
+  }
+
+  /// Remembers the depth of the binded var
+  void resolve(Expr expr, int depth) {
+    _locals[expr] = depth;
   }
 }

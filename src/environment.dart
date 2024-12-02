@@ -24,6 +24,12 @@ class Environment {
     throw RuntimeError(name, "Undefined variable '${name.lexeme}'.");
   }
 
+  Object? getAt(int depth, Token name) {
+    final env = _ancestor(depth);
+    final value = env.get(name);
+    return value;
+  }
+
   void assign(Token name, Object? value) {
     if (_values.containsKey(name.lexeme)) {
       _values[name.lexeme] = value;
@@ -33,5 +39,23 @@ class Environment {
     if (_enclosing != null) return _enclosing.assign(name, value);
 
     throw RuntimeError(name, "Undefined variable '${name.lexeme}'.");
+  }
+
+  void assignAt(int depth, Token name, Object? value) {
+    final env = _ancestor(depth);
+    env.assign(name, value);
+  }
+
+  Environment _ancestor(int depth) {
+    Environment env = this;
+    for (int i = 0; i < depth; i++) {
+      final enclosing = env._enclosing;
+      if (enclosing == null) {
+        throw Error();
+      }
+      env = enclosing;
+    }
+
+    return env;
   }
 }
