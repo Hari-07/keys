@@ -19,6 +19,21 @@ class BlockStmt extends Stmt {
   }
 }
 
+class ClassStmt extends Stmt {
+  final Token name;
+  final List<FunctionStmt> methods;
+
+  ClassStmt(
+    this.name,
+    this.methods,
+  );
+
+  @override
+  R accept<R>(StmtVisitor<R> visitor) {
+    return visitor.visitClassStmt(this);
+  }
+}
+
 class ExpressionStmt extends Stmt {
   final Expr expression;
 

@@ -9,7 +9,9 @@ import 'token.dart';
 class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   final Interpreter _interpreter;
   final List<Map<String, bool>> scopes = [];
-  _FunctionType _currentFunction = _FunctionType.NONE;
+
+  _FunctionType _currentFunction = _FunctionType.none;
+  _ClassType _currentKlass = _ClassType.none;
 
   Resolver(this._interpreter);
 
@@ -57,7 +59,7 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
     _declare(stmt.name);
     _define(stmt.name);
 
-    _resolveFunction(stmt, _FunctionType.FUNCTION);
+    _resolveFunction(stmt, _FunctionType.function);
   }
 
   @override
@@ -92,12 +94,15 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitReturnStmt(ReturnStmt stmt) {
-    if (_currentFunction == _FunctionType.NONE) {
+    if (_currentFunction == _FunctionType.none) {
       Keys.error(stmt.keyword, 'Top level return not allowed');
     }
 
     final value = stmt.value;
     if (value != null) {
+      if (_currentFunction == _FunctionType.initializer) {
+        Keys.error(stmt.keyword, 'Initializer cannot return a value');
+      }
       _resolveExpr(value);
     }
   }
@@ -195,6 +200,55 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
 
     _currentFunction = enclosingFunctionType;
   }
+
+  @override
+  void visitClassStmt(ClassStmt stmt) {
+    _ClassType enclosingClass = _currentKlass;
+    _currentKlass = _ClassType.klass;
+
+    _declare(stmt.name);
+    _define(stmt.name);
+
+    _beginScope();
+    scopes.last['this'] = true;
+
+    for (final method in stmt.methods) {
+      _FunctionType declaration = _FunctionType.method;
+      if (method.name.lexeme == 'init') {
+        declaration = _FunctionType.initializer;
+      }
+      _resolveFunction(method, declaration);
+    }
+
+    _currentKlass = enclosingClass;
+    _endScope();
+  }
+
+  @override
+  Object? visitGetExpr(GetExpr expr) {
+    _resolveExpr(expr.object);
+    return null;
+  }
+
+  @override
+  Object? visitSetExpr(SetExpr expr) {
+    _resolveExpr(expr.value);
+    _resolveExpr(expr.object);
+    throw UnimplementedError();
+  }
+
+  @override
+  Object? visitThisExpr(ThisExpr expr) {
+    if (_currentKlass == _ClassType.none) {
+      Keys.error(expr.keyword, "Cant't use this outside a class");
+      return null;
+    }
+
+    _resolveLocal(expr, expr.keyword);
+    return null;
+  }
 }
 
-enum _FunctionType { NONE, FUNCTION }
+enum _FunctionType { none, function, method, initializer }
+
+enum _ClassType { none, klass }

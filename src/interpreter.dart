@@ -5,6 +5,8 @@ import 'functions/keys_function.dart';
 import 'functions/native_functions.dart';
 import 'keys.dart';
 import 'keys_callable.dart';
+import 'keys_class.dart';
+import 'keys_instance.dart';
 import 'return.dart';
 import 'runtime_error.dart';
 import 'stmt.dart';
@@ -178,12 +180,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   Object? visitVariableExpr(VariableExpr expr) {
-    final depth = _locals[expr];
-    if (depth == null) {
-      return globals.get(expr.name);
-    } else {
-      return _environment.getAt(depth, expr.name);
-    }
+    return _lookUpVariable(expr.name, expr);
   }
 
   @override
@@ -259,7 +256,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     }
 
     if (callee is! KeysCallable) {
-      throw RuntimeError(expr.paren, 'Cannot be invoked');
+      throw RuntimeError(expr.paren, 'Cannot invoke a non callable');
     }
 
     KeysCallable function = callee;
@@ -276,7 +273,7 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitFunctionStmt(FunctionStmt stmt) {
-    KeysFunction fn = KeysFunction(stmt, _environment);
+    KeysFunction fn = KeysFunction(stmt, _environment, false);
     _environment.define(stmt.name.lexeme, fn);
   }
 
@@ -292,5 +289,58 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
   /// Remembers the depth of the binded var
   void resolve(Expr expr, int depth) {
     _locals[expr] = depth;
+  }
+
+  @override
+  void visitClassStmt(ClassStmt stmt) {
+    _environment.define(stmt.name.lexeme, null);
+
+    final Map<String, KeysFunction> methods = {};
+    for (final method in stmt.methods) {
+      final fn =
+          KeysFunction(method, _environment, (method.name.lexeme == 'init'));
+      methods[method.name.lexeme] = fn;
+    }
+
+    KeysClass klass = KeysClass(stmt.name.lexeme, methods);
+    _environment.assign(stmt.name, klass);
+  }
+
+  @override
+  Object? visitGetExpr(GetExpr expr) {
+    final object = _evaluate(expr.object);
+
+    if (object is KeysInstance) {
+      return object.get(expr.name);
+    }
+
+    throw RuntimeError(expr.name, 'Cannot access property on a non-instance');
+  }
+
+  @override
+  Object? visitSetExpr(SetExpr expr) {
+    final object = _evaluate(expr.object);
+
+    if (object is! KeysInstance) {
+      throw RuntimeError(expr.name, 'Cannot access property on a non-instance');
+    }
+
+    final value = _evaluate(expr.value);
+    object.set(expr.name, value);
+    return value;
+  }
+
+  @override
+  Object? visitThisExpr(ThisExpr expr) {
+    return _lookUpVariable(expr.keyword, expr);
+  }
+
+  Object? _lookUpVariable(Token name, Expr expr) {
+    final depth = _locals[expr];
+    if (depth == null) {
+      return globals.get(name);
+    } else {
+      return _environment.getAt(depth, name.lexeme);
+    }
   }
 }

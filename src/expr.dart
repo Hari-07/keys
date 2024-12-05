@@ -54,6 +54,21 @@ class CallExpr extends Expr {
   }
 }
 
+class GetExpr extends Expr {
+  final Expr object;
+  final Token name;
+
+  GetExpr(
+    this.object,
+    this.name,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitGetExpr(this);
+  }
+}
+
 class GroupingExpr extends Expr {
   final Expr expression;
 
@@ -94,6 +109,36 @@ class LogicalExpr extends Expr {
   @override
   R accept<R>(ExprVisitor<R> visitor) {
     return visitor.visitLogicalExpr(this);
+  }
+}
+
+class SetExpr extends Expr {
+  final Expr object;
+  final Token name;
+  final Expr value;
+
+  SetExpr(
+    this.object,
+    this.name,
+    this.value,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitSetExpr(this);
+  }
+}
+
+class ThisExpr extends Expr {
+  final Token keyword;
+
+  ThisExpr(
+    this.keyword,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitThisExpr(this);
   }
 }
 

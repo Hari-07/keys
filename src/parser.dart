@@ -5,12 +5,14 @@ import 'token.dart';
 import 'token_types.dart';
 
 /// program        → declration* EOF ;
-/// declaration    → funDecl
+/// declaration    → classDecl
+///                | funDecl
 ///                | varDecl
 ///                | statement;
-/// funDecl        → "fun" function;
+/// classDecl      → 'class' IDENTIFIER '{' function* '}' ;
+/// funDecl        → 'fun' function;
 /// function       → IDENTIFIER '(' parameters? ')' block ;
-/// parameters     → IDENTIFIER ( "," IDENTIFIER )* ;
+/// parameters     → IDENTIFIER ( ',' IDENTIFIER )* ;
 /// varDecl        → 'var' IDENTIFIER ('=' expression)? ';';
 /// statement      → exprStmt
 ///                | forStmt
@@ -30,7 +32,7 @@ import 'token_types.dart';
 /// whileStmt      → 'while ' '(' expression ')' statement;
 /// returnStmt     → 'return' expression? ';' ;
 /// expression     → assignment
-/// assignment     → IDENTIFIER '=' assignment
+/// assignment     → ( call '.' )? IDENTIFIER '=' assignment
 ///                | logic_or;
 /// logic_or       → logic_and ( 'or' logic_and)*;
 /// logic_and      → equality ( 'and' equality)*;
@@ -39,7 +41,7 @@ import 'token_types.dart';
 /// term           → factor ( ( '-' | '+' ) factor )* ;
 /// factor         → unary ( ( '/' | '*' ) unary )* ;
 /// unary          → ( '!' | '-' ) unary | call;
-/// call           → primary ( '(' arguments ')' )* ;
+/// call           → primary ( '(' arguments ')' | '.' IDENTIFIER )* ;
 /// arguments      → expression (',' expression)* ;
 /// primary        → NUMBER | STRING
 ///                | 'true' | 'false' | 'nil'
@@ -65,6 +67,7 @@ class Parser {
 
   Stmt? _declaration() {
     try {
+      if (_match([TokenType.CLASS])) return _classDeclaration();
       if (_match([TokenType.FUN])) return _function('function');
       if (_match([TokenType.VAR])) return _varDeclaration();
 
@@ -190,6 +193,19 @@ class Parser {
     return BlockStmt(statements.nonNulls.toList());
   }
 
+  ClassStmt _classDeclaration() {
+    Token name = _consume(TokenType.IDENTIFIER, 'Expect class name');
+    _consume(TokenType.LEFT_BRACE, 'Expect { after class name');
+
+    List<FunctionStmt> methods = [];
+    while (!_check(TokenType.RIGHT_BRACE) && !_isAtEnd()) {
+      methods.add(_function('method'));
+    }
+
+    _consume(TokenType.RIGHT_BRACE, 'Expect } after class body');
+    return ClassStmt(name, methods);
+  }
+
   Stmt _varDeclaration() {
     Token name = _consume(TokenType.IDENTIFIER, 'Expect variable name.');
     Expr? initializer;
@@ -244,6 +260,8 @@ class Parser {
       if (expr is VariableExpr) {
         Token name = expr.name;
         return AssignExpr(name, value);
+      } else if (expr is GetExpr) {
+        return SetExpr(expr.object, expr.name, value);
       }
 
       _error(equals, 'Invalid assignment target.');
@@ -345,6 +363,10 @@ class Parser {
     while (true) {
       if (_match([TokenType.LEFT_PAREN])) {
         expr = _finishCall(expr);
+      } else if (_match([TokenType.DOT])) {
+        final name =
+            _consume(TokenType.IDENTIFIER, "Expect property name after '.'.");
+        expr = GetExpr(expr, name);
       } else {
         break;
       }
@@ -386,6 +408,10 @@ class Parser {
 
     if (_match([TokenType.NUMBER, TokenType.STRING])) {
       return LiteralExpr(_previous().literal);
+    }
+
+    if (_match([TokenType.THIS])) {
+      return ThisExpr(_previous());
     }
 
     if (_match([TokenType.IDENTIFIER])) {

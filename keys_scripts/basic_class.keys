@@ -1,0 +1,8 @@
+class Bagel {
+  serveOn() {
+    return "Scones";
+  }
+}
+
+var bage = Bagel();
+print bage;

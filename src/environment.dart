@@ -24,10 +24,8 @@ class Environment {
     throw RuntimeError(name, "Undefined variable '${name.lexeme}'.");
   }
 
-  Object? getAt(int depth, Token name) {
-    final env = _ancestor(depth);
-    final value = env.get(name);
-    return value;
+  Object? getAt(int depth, String name) {
+    return _ancestor(depth)._values[name];
   }
 
   void assign(Token name, Object? value) {

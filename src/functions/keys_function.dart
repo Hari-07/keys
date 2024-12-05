@@ -1,14 +1,16 @@
 import '../environment.dart';
 import '../interpreter.dart';
 import '../keys_callable.dart';
+import '../keys_instance.dart';
 import '../return.dart';
 import '../stmt.dart';
 
 class KeysFunction implements KeysCallable {
   final FunctionStmt _declaration;
   final Environment _closure;
+  final bool _isInitializer;
 
-  KeysFunction(this._declaration, this._closure);
+  KeysFunction(this._declaration, this._closure, this._isInitializer);
 
   @override
   int arity() {
@@ -25,11 +27,20 @@ class KeysFunction implements KeysCallable {
     try {
       interpreter.executeBlock(_declaration.body, environment);
     } on Return catch (r) {
+      if (_isInitializer) return _closure.getAt(0, 'this');
       return r.value;
     } catch (e) {
       rethrow;
     }
+
+    if (_isInitializer) return _closure.getAt(0, 'this');
     return null;
+  }
+
+  KeysFunction bind(KeysInstance instance) {
+    Environment env = Environment(_closure);
+    env.define('this', instance);
+    return KeysFunction(_declaration, env, _isInitializer);
   }
 
   @override
