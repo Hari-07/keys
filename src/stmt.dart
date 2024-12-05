@@ -21,10 +21,12 @@ class BlockStmt extends Stmt {
 
 class ClassStmt extends Stmt {
   final Token name;
+  final VariableExpr? superClass;
   final List<FunctionStmt> methods;
 
   ClassStmt(
     this.name,
+    this.superClass,
     this.methods,
   );
 

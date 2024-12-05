@@ -129,6 +129,21 @@ class SetExpr extends Expr {
   }
 }
 
+class SuperExpr extends Expr {
+  final Token keyword;
+  final Token method;
+
+  SuperExpr(
+    this.keyword,
+    this.method,
+  );
+
+  @override
+  R accept<R>(ExprVisitor<R> visitor) {
+    return visitor.visitSuperExpr(this);
+  }
+}
+
 class ThisExpr extends Expr {
   final Token keyword;
 

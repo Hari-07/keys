@@ -9,7 +9,7 @@ import 'token_types.dart';
 ///                | funDecl
 ///                | varDecl
 ///                | statement;
-/// classDecl      → 'class' IDENTIFIER '{' function* '}' ;
+/// classDecl      → 'class' IDENTIFIER ('<' IDENTIFIER) * '{' function* '}' ;
 /// funDecl        → 'fun' function;
 /// function       → IDENTIFIER '(' parameters? ')' block ;
 /// parameters     → IDENTIFIER ( ',' IDENTIFIER )* ;
@@ -47,6 +47,7 @@ import 'token_types.dart';
 ///                | 'true' | 'false' | 'nil'
 ///                | '(' expression ')'
 ///                | IDENTIFIER;
+///                | super '.' IDENTIFIER ;
 
 class Parser {
   final List<Token> _tokens;
@@ -195,6 +196,13 @@ class Parser {
 
   ClassStmt _classDeclaration() {
     Token name = _consume(TokenType.IDENTIFIER, 'Expect class name');
+
+    VariableExpr? superClass;
+    if (_match([TokenType.LESS])) {
+      _consume(TokenType.IDENTIFIER, 'Expect superclass name.');
+      superClass = VariableExpr(_previous());
+    }
+
     _consume(TokenType.LEFT_BRACE, 'Expect { after class name');
 
     List<FunctionStmt> methods = [];
@@ -203,7 +211,7 @@ class Parser {
     }
 
     _consume(TokenType.RIGHT_BRACE, 'Expect } after class body');
-    return ClassStmt(name, methods);
+    return ClassStmt(name, superClass, methods);
   }
 
   Stmt _varDeclaration() {
@@ -404,6 +412,14 @@ class Parser {
 
     if (_match([TokenType.NIL])) {
       return LiteralExpr(null);
+    }
+
+    if (_match([TokenType.SUPER])) {
+      final keyword = _previous();
+      _consume(TokenType.DOT, "Expect '.' after super.");
+      Token method =
+          _consume(TokenType.IDENTIFIER, 'Expect superclass method name');
+      return SuperExpr(keyword, method);
     }
 
     if (_match([TokenType.NUMBER, TokenType.STRING])) {

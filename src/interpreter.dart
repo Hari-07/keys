@@ -293,7 +293,21 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
 
   @override
   void visitClassStmt(ClassStmt stmt) {
+    KeysClass? superClass;
+    if (stmt.superClass != null) {
+      final maybeSuperClass = _evaluate(stmt.superClass!);
+      if (maybeSuperClass is! KeysClass) {
+        throw RuntimeError(stmt.superClass!.name, 'Superclass must be a class');
+      }
+      superClass = maybeSuperClass;
+    }
+
     _environment.define(stmt.name.lexeme, null);
+
+    if (superClass != null) {
+      _environment = Environment(_environment);
+      _environment.define('super', superClass);
+    }
 
     final Map<String, KeysFunction> methods = {};
     for (final method in stmt.methods) {
@@ -302,7 +316,12 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
       methods[method.name.lexeme] = fn;
     }
 
-    KeysClass klass = KeysClass(stmt.name.lexeme, methods);
+    KeysClass klass = KeysClass(stmt.name.lexeme, superClass, methods);
+
+    if (superClass != null) {
+      _environment = _environment.enclosing!;
+    }
+
     _environment.assign(stmt.name, klass);
   }
 
@@ -342,5 +361,21 @@ class Interpreter implements ExprVisitor<Object?>, StmtVisitor<void> {
     } else {
       return _environment.getAt(depth, name.lexeme);
     }
+  }
+
+  @override
+  Object? visitSuperExpr(SuperExpr expr) {
+    final depth = _locals[expr]!;
+    KeysClass superClass = _environment.getAt(depth, 'super') as KeysClass;
+    KeysInstance object = _environment.getAt(depth - 1, 'this') as KeysInstance;
+
+    final method = superClass.findMethod(expr.method.lexeme);
+
+    if (method == null) {
+      throw RuntimeError(
+          expr.method, 'Undefined property ${expr.method.lexeme}');
+    }
+
+    return method.bind(object);
   }
 }

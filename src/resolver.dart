@@ -6,7 +6,7 @@ import 'stmt.dart';
 import 'stmt_visitor.dart';
 import 'token.dart';
 
-class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
+class Resolver implements ExprVisitor<void>, StmtVisitor<void> {
   final Interpreter _interpreter;
   final List<Map<String, bool>> scopes = [];
 
@@ -16,18 +16,18 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   Resolver(this._interpreter);
 
   @override
-  Object? visitAssignExpr(AssignExpr expr) {
+  void visitAssignExpr(AssignExpr expr) {
     _resolveExpr(expr.value);
     _resolveLocal(expr, expr.name);
 
-    return null;
+    return;
   }
 
   @override
-  Object? visitBinaryExpr(BinaryExpr expr) {
+  void visitBinaryExpr(BinaryExpr expr) {
     _resolveExpr(expr.left);
     _resolveExpr(expr.right);
-    return null;
+    return;
   }
 
   @override
@@ -38,13 +38,13 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
-  Object? visitCallExpr(CallExpr expr) {
+  void visitCallExpr(CallExpr expr) {
     _resolveExpr(expr.callee);
 
     for (final arg in expr.arguments) {
       _resolveExpr(arg);
     }
-    return null;
+    return;
   }
 
   @override
@@ -63,9 +63,9 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
-  Object? visitGroupingExpr(GroupingExpr expr) {
+  void visitGroupingExpr(GroupingExpr expr) {
     _resolveExpr(expr.expression);
-    return null;
+    return;
   }
 
   @override
@@ -76,15 +76,15 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
-  Object? visitLiteralExpr(LiteralExpr expr) {
-    return null;
+  void visitLiteralExpr(LiteralExpr expr) {
+    return;
   }
 
   @override
-  Object? visitLogicalExpr(LogicalExpr expr) {
+  void visitLogicalExpr(LogicalExpr expr) {
     _resolveExpr(expr.left);
     _resolveExpr(expr.right);
-    return null;
+    return;
   }
 
   @override
@@ -108,9 +108,9 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
-  Object? visitUnaryExpr(UnaryExpr expr) {
+  void visitUnaryExpr(UnaryExpr expr) {
     _resolveExpr(expr.right);
-    return null;
+    return;
   }
 
   @override
@@ -124,13 +124,13 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
   }
 
   @override
-  Object? visitVariableExpr(VariableExpr expr) {
+  void visitVariableExpr(VariableExpr expr) {
     if (scopes.isNotEmpty && scopes.last[expr.name.lexeme] == false) {
       Keys.error(expr.name, "Can't read local variable in its own initializer");
     }
 
     _resolveLocal(expr, expr.name);
-    return null;
+    return;
   }
 
   @override
@@ -209,6 +209,18 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
     _declare(stmt.name);
     _define(stmt.name);
 
+    final superClass = stmt.superClass;
+    if (superClass != null) {
+      _currentKlass = _ClassType.subClass;
+      if (superClass.name.lexeme == stmt.name.lexeme) {
+        Keys.error(superClass.name, 'Class cannot inherit from itself');
+      }
+      _resolveExpr(superClass);
+
+      _beginScope();
+      scopes.last['super'] = true;
+    }
+
     _beginScope();
     scopes.last['this'] = true;
 
@@ -222,33 +234,48 @@ class Resolver implements ExprVisitor<Object?>, StmtVisitor<void> {
 
     _currentKlass = enclosingClass;
     _endScope();
+
+    if (superClass != null) _endScope();
   }
 
   @override
-  Object? visitGetExpr(GetExpr expr) {
+  void visitGetExpr(GetExpr expr) {
     _resolveExpr(expr.object);
-    return null;
+    return;
   }
 
   @override
-  Object? visitSetExpr(SetExpr expr) {
+  void visitSetExpr(SetExpr expr) {
     _resolveExpr(expr.value);
     _resolveExpr(expr.object);
     throw UnimplementedError();
   }
 
   @override
-  Object? visitThisExpr(ThisExpr expr) {
+  void visitThisExpr(ThisExpr expr) {
     if (_currentKlass == _ClassType.none) {
       Keys.error(expr.keyword, "Cant't use this outside a class");
-      return null;
+      return;
     }
 
     _resolveLocal(expr, expr.keyword);
-    return null;
+    return;
+  }
+
+  @override
+  void visitSuperExpr(SuperExpr expr) {
+    if (_currentKlass == _ClassType.none) {
+      Keys.error(expr.keyword, "Can't user super outside of a class.");
+    } else if (_currentKlass == _ClassType.klass) {
+      Keys.error(
+          expr.keyword, "Can't use super in a class with no superclass.");
+    }
+
+    _resolveLocal(expr, expr.keyword);
+    return;
   }
 }
 
 enum _FunctionType { none, function, method, initializer }
 
-enum _ClassType { none, klass }
+enum _ClassType { none, klass, subClass }

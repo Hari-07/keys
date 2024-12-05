@@ -9,6 +9,7 @@ abstract class ExprVisitor<R> {
   R visitLiteralExpr(LiteralExpr expr);
   R visitLogicalExpr(LogicalExpr expr);
   R visitSetExpr(SetExpr expr);
+  R visitSuperExpr(SuperExpr expr);
   R visitThisExpr(ThisExpr expr);
   R visitUnaryExpr(UnaryExpr expr);
   R visitVariableExpr(VariableExpr expr);

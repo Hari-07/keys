@@ -20,6 +20,7 @@ void main(List<String> args) {
       'Literal : Object? value',
       'Logical : Expr left, Token operator, Expr right',
       'Set     : Expr object, Token name, Expr value',
+      'Super   : Token keyword, Token method',
       'This    : Token keyword',
       'Unary : Token operator, Expr right',
       'Variable: Token name',
@@ -32,7 +33,7 @@ void main(List<String> args) {
     'Stmt',
     [
       'Block      : List<Stmt> statements',
-      'Class      :Token name, List<FunctionStmt> methods',
+      'Class      :Token name, VariableExpr? superClass, List<FunctionStmt> methods',
       'Expression : Expr expression',
       'Function   : Token name, List<Token> params, List<Stmt> body',
       'If         : Expr condition, Stmt thenBranch, Stmt? elseBranch',

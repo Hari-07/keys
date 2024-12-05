@@ -6,8 +6,9 @@ import 'keys_instance.dart';
 class KeysClass implements KeysCallable {
   final String name;
   final Map<String, KeysFunction> _methods;
+  final KeysClass? superClass;
 
-  KeysClass(this.name, this._methods);
+  KeysClass(this.name, this.superClass, this._methods);
 
   @override
   String toString() {
@@ -36,6 +37,14 @@ class KeysClass implements KeysCallable {
   }
 
   KeysFunction? findMethod(String name) {
-    return _methods[name];
+    if (_methods.containsKey(name)) {
+      return _methods[name];
+    }
+
+    if (superClass != null) {
+      return superClass!.findMethod(name);
+    }
+
+    return null;
   }
 }
