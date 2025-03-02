@@ -21,5 +21,6 @@
     "ratio": "cpp",
     "tuple": "cpp",
     "variant": "cpp"
-  }
+  },
+  "C_Cpp.clang_format_style": "{ BraceWrapping: { AfterEnum: false }, AllowShortBlocksOnASingleLine: false, AllowShortEnumsOnASingleLine: false, AllowShortFunctionsOnASingleLine: false, PointerAlignment: Left,IndentCaseLabels: true, IndentCaseBlocks: true }"
 }
