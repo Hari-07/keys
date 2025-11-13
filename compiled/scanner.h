@@ -1,6 +1,9 @@
 #ifndef clox_scanner_h
 #define clox_scanner_h
 
+#include <stdbool.h>
+#include <string.h>
+
 typedef enum {
   // Single-character tokens.
   TOKEN_LEFT_PAREN,

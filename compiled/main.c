@@ -2,26 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "chunk.h"
-#include "common.h"
-#include "debug.h"
 #include "vm.h"
-
-int main(int argc, char const* argv[]) {
-  initVM();
-
-  if (argc == 1) {
-    repl();
-  } else if (argc == 2) {
-    runFile(argv[1]);
-  } else {
-    fprintf(stderr, "Usage: keys [path]\n");
-    exit(64);
-  }
-
-  freeVM();
-  return 0;
-}
 
 static void repl() {
   char line[1024];
@@ -35,17 +16,6 @@ static void repl() {
 
     interpret(line);
   }
-}
-
-static void runFile(const char* path) {
-  char* source = readFile(path);
-  InterpretResult result = interpret(source);
-  free(source);
-
-  if (result == INTERPRET_COMPILE_ERROR)
-    exit(65);
-  if (result == INTERPRET_RUNTIME_ERROR)
-    exit(70);
 }
 
 static char* readFile(const char* path) {
@@ -74,4 +44,31 @@ static char* readFile(const char* path) {
 
   fclose(file);
   return buffer;
+}
+
+static void runFile(const char* path) {
+  char* source = readFile(path);
+  InterpretResult result = interpret(source);
+  free(source);
+
+  if (result == INTERPRET_COMPILE_ERROR)
+    exit(65);
+  if (result == INTERPRET_RUNTIME_ERROR)
+    exit(70);
+}
+
+int main(int argc, char const* argv[]) {
+  initVM();
+
+  if (argc == 1) {
+    repl();
+  } else if (argc == 2) {
+    runFile(argv[1]);
+  } else {
+    fprintf(stderr, "Usage: keys [path]\n");
+    exit(64);
+  }
+
+  freeVM();
+  return 0;
 }
